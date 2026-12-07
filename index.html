@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hex-Code Color Guessing Game</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { max-width: 600px; margin: 2.5rem auto; padding: 0 1rem; color: #0f172a; background: #f8fafc; text-align: center; }
+    h1 { margin-bottom: 0.25rem; font-size: 1.6rem; }
+    p.sub { color: #475569; margin-top: 0; }
+    .hud { display: flex; justify-content: center; gap: 1rem; margin: 1rem 0; }
+    .pill { background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.9rem; font-weight: 600; }
+    .target { background: #0f172a; color: #f8fafc; font-family: monospace; font-size: 1.9rem; font-weight: 700; letter-spacing: 0.08em; padding: 1.1rem; border-radius: 10px; margin: 1rem 0; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85rem; margin: 1.2rem 0; }
+    .swatch { aspect-ratio: 1 / 1; border-radius: 12px; border: 3px solid rgba(15, 23, 42, 0.12); cursor: pointer; transition: transform 0.15s ease, opacity 0.2s ease; display: flex; align-items: flex-end; justify-content: center; padding: 0.5rem; font-family: monospace; font-size: 0.82rem; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+    .swatch:hover:not(:disabled) { transform: translateY(-3px); }
+    .swatch:disabled { cursor: default; }
+    .swatch.wrong { opacity: 0.22; transform: scale(0.95); }
+    #feedback { min-height: 1.4rem; font-weight: 600; font-size: 0.98rem; margin-bottom: 0.85rem; }
+    .controls { display: flex; justify-content: center; gap: 0.6rem; }
+    button.ctrl { background: #2563eb; color: #fff; border: none; padding: 0.55rem 1.1rem; border-radius: 6px; cursor: pointer; font-size: 0.92rem; }
+    button.ctrl:hover { background: #1d4ed8; }
+    button.mode { background: #e2e8f0; color: #1e293b; }
+    button.mode.active { background: #0f172a; color: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Hex-Code Color Guessing Game</h1>
+  <p class="sub">Read the RGB hex code below and click the matching color tile.</p>
+  <div class="hud">
+    <div class="pill">Score: <span id="score">0</span></div>
+    <div class="pill">Streak: <span id="streak">0</span></div>
+  </div>
+  <div id="targetHex" class="target">#000000</div>
+  <div id="grid" class="grid"></div>
+  <div id="feedback"></div>
+  <div class="controls">
+    <button id="easyBtn" class="ctrl mode">Easy (3)</button>
+    <button id="hardBtn" class="ctrl mode active">Hard (6)</button>
+    <button id="nextBtn" class="ctrl">New Colors</button>
+  </div>
+  <script>
+    const targetHexEl = document.getElementById("targetHex");
+    const gridEl = document.getElementById("grid");
+    const feedbackEl = document.getElementById("feedback");
+    const scoreEl = document.getElementById("score");
+    const streakEl = document.getElementById("streak");
+    const easyBtn = document.getElementById("easyBtn");
+    const hardBtn = document.getElementById("hardBtn");
+    let numChoices = 6;
+    let answer = "";
+    let score = 0;
+    let streak = 0;
+    let solved = false;
+    function randomHex() {
+      const n = Math.floor(Math.random() * 0xFFFFFF);
+      return "#" + n.toString(16).padStart(6, "0").toUpperCase();
+    }
+    function startRound() {
+      solved = false;
+      feedbackEl.textContent = "";
+      gridEl.innerHTML = "";
+      const colors = new Set();
+      while (colors.size < numChoices) colors.add(randomHex());
+      const list = [...colors];
+      answer = list[Math.floor(Math.random() * list.length)];
+      targetHexEl.textContent = answer;
+      for (const hex of list) {
+        const btn = document.createElement("button");
+        btn.className = "swatch";
+        btn.style.background = hex;
+        btn.addEventListener("click", () => handleGuess(btn, hex));
+        gridEl.appendChild(btn);
+      }
+    }
+    function handleGuess(btn, picked) {
+      if (solved) return;
+      if (picked === answer) {
+        solved = true;
+        score += 10;
+        streak += 1;
+        scoreEl.textContent = String(score);
+        streakEl.textContent = String(streak);
+        feedbackEl.style.color = "#16a34a";
+        feedbackEl.textContent = `Correct! That tile is ${answer}.`;
+        document.querySelectorAll(".swatch").forEach((el) => {
+          el.disabled = true;
+          el.classList.remove("wrong");
+          el.style.background = answer;
+          el.textContent = answer;
+        });
+      } else {
+        streak = 0;
+        streakEl.textContent = "0";
+        btn.disabled = true;
+        btn.classList.add("wrong");
+        btn.textContent = picked;
+        feedbackEl.style.color = "#dc2626";
+        feedbackEl.textContent = `Not quite — that was ${picked}. Try again!`;
+      }
+    }
+    easyBtn.addEventListener("click", () => {
+      numChoices = 3;
+      easyBtn.classList.add("active");
+      hardBtn.classList.remove("active");
+      startRound();
+    });
+    hardBtn.addEventListener("click", () => {
+      numChoices = 6;
+      hardBtn.classList.add("active");
+      easyBtn.classList.remove("active");
+      startRound();
+    });
+    document.getElementById("nextBtn").addEventListener("click", startRound);
+    startRound();
+  </script>
+</body>
+</html>
